@@ -18,22 +18,4 @@
 - 教程 4.2 的搜索工具默认用 SerpApi；第一章案例用的是 Tavily，实现 `tools.py` 时二选一。
 
 
-回顾整个程序，重点掌握以下三个机制。
 
-机制一：通过文本协议让模型选择工具
-
-模型按照提示词的规定格式生成文本。 Python 再通过正则表达式提取出 tool_name和tool_input。
-再由 python 程序完成工具调用，获取工具的输出。
-
-机制二：通过 Observation实现反馈
-
-工具返回的结果不会自动被大模型知道。
-大模型需要通过 Observation 来获取工具的输出。
-因此需要把observation 放进 历史上下文history 中。`self.history.append(f"Observation: {observation}")`
-然后在下一轮把历史记录放进提示词中。
-
-机制三：通过 Finish 实现自主终止
-
-模型负责判断任务是否完成，按照提示词的约定在任务完成时，输出 Finish 格式的 Action，
-python通过`if action.startswith("Finish"):` 识别任务是否完成。
-然后提取答案并执行：return final_answer

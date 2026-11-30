@@ -40,13 +40,20 @@ class ReActAgent:
             print(f"\n--- 第 {current_step} 步 ---")
 
             tools_desc = self.tool_executor.getAvailableTools()
-            history_str = "\n".join(self.history)
+            # 模型通过工具调用生成的Observation观察结果在上一轮循环末尾会被 append()追加进history列表，
+            # history列表会在下一轮的循环开始格式化以后再传递给大模型
+            history_str = "\n".join(self.history) # 格式化（换行拼接列表字符串）历史记录
+            # 格式化 prompt 模板，替换占位符，tools：可用工具描述 question：用户问题 history：历史记录
             prompt = REACT_PROMPT_TEMPLATE.format(tools=tools_desc, question=question, history=history_str)
 
+            # 消息列表，包含用户问题和历史记录
             messages = [{"role": "user", "content": prompt}]
+            # 调用大模型，将可用工具、问题、提示词封装成的提示词 prompt和角色封装成的消息列表作为参数传递给大模型
             response_text = self.llm_client.think(messages=messages)
+            # 解析大模型返回的文本，提取 Thought 和 Action
+            # 如果大模型返回的文本为None，说明解析失败，流程终止
             if not response_text:
-                print("错误：LLM未能返回有效响应。");
+                print("错误：LLM未能返回有效响应。")
                 break
 
             thought, action = self._parse_output(response_text)
@@ -94,10 +101,18 @@ class ReActAgent:
 
 
 if __name__ == '__main__':
+    # 不传入参数则使用环境变量中的默认值，完成大模型客户端的实例化
     llm = HelloAgentsLLM()
+    # 初始化工具执行器，用于调用外部工具
     tool_executor = ToolExecutor()
+    # 搜索工具描述
     search_desc = "一个网页搜索引擎。当你需要回答关于时事、事实以及在你的知识库中找不到的信息时，应使用此工具。"
+    # 注册搜索工具，将工具名、搜索工具描述、搜索工具函数作为参数传递给工具执行器注册
     tool_executor.registerTool("Search", search_desc, search)
+    # 初始化ReAct智能体，将大模型客户端、工具执行器作为参数传递给ReAct智能体的实例化
     agent = ReActAgent(llm_client=llm, tool_executor=tool_executor)
+    # 用户问题
     question = "华为最新的手机是哪一款？它的主要卖点是什么？"
+    # 调用ReAct智能体，将用户问题作为参数传递给ReAct智能体的 run 方法
+    # ReAct智能体会根据问题调用搜索工具，获取相关信息，最后根据相关信息生成最终答案
     agent.run(question)

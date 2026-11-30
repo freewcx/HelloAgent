@@ -3,7 +3,8 @@ from openai import OpenAI
 from dotenv import load_dotenv
 from typing import List, Dict, Optional
 
-# 本文件位于 code/chapter04_classic_paradigms/ 下，向上两级是仓库根目录
+
+#加载环境变量
 load_dotenv()
 
 
@@ -13,7 +14,7 @@ class HelloAgentsLLM:
     它用于调用任何兼容OpenAI接口的服务，并默认使用流式响应。
     """
 
-
+# 初始化自定类实例
     def __init__(self, model: str = None, apiKey: str = None, baseUrl: str = None, timeout: int = None):
         """
         初始化客户端。优先使用传入参数，如果未提供，则从环境变量加载。
@@ -23,18 +24,21 @@ class HelloAgentsLLM:
         baseUrl = baseUrl or os.getenv("LLM_BASE_URL")
         timeout = timeout or int(os.getenv("LLM_TIMEOUT", 60))
 
-# 检查配置并创建 API 客户端,表示如果三个必要参数中至少有一个是假值，就抛出异常。
+# 检查初始化的参数是否完整且非空
         if not all([self.model, apiKey, baseUrl]): #这里的 all() 是 Python 内置函数。用于判断一个可迭代对象中的元素是否全部为真值。
             raise ValueError("模型ID、API密钥和服务地址必须被提供或在.env文件中定义。")
 
+# 创建 OpenAI 客户端实例
         self.client = OpenAI(api_key=apiKey, base_url=baseUrl, timeout=timeout)
 
+# 把调用大模型与拿到响应的逻辑封装到think方法中，方便调用
     def think(self, messages: List[Dict[str, str]], temperature: float = 0) -> Optional[str]:
         """
         调用大语言模型进行思考，并返回其响应。
         """
         print(f"🧠 正在调用 {self.model} 模型...")
         try:
+            # 通过OpenAI API调用大语言模型（传入初始化好的 OpenAI 客户端实例）
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
